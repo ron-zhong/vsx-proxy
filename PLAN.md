@@ -1,4 +1,4 @@
-Here is a complete, production-ready Docker setup configured specifically for `vsx.ronzhong.net` that handles both desktop **VS Code** and browser-based **code-server** (including CORS preflights, URL rewriting via `sub_filter`, and local `.vsix` disk caching).
+Here is a complete, production-ready Docker setup configured specifically for `proxy.example.com` that handles both desktop **VS Code** and browser-based **code-server** (including CORS preflights, URL rewriting via `sub_filter`, and local `.vsix` disk caching).
 
 ### 1. Project Structure
 
@@ -16,24 +16,24 @@ openvsx-proxy/
 
 ### 2. Create `nginx.conf`
 
-Save the following configuration to `nginx.conf`. This sets up TLS termination for `vsx.ronzhong.net`, injects CORS headers for `code-server`, rewrites upstream `open-vsx.org` links in API responses to `vsx.ronzhong.net`, and caches downloaded `.vsix` packages on disk.
+Save the following configuration to `nginx.conf`. This sets up TLS termination for `proxy.example.com`, injects CORS headers for `code-server`, rewrites upstream `open-vsx.org` links in API responses to `proxy.example.com`, and caches downloaded `.vsix` packages on disk.
 
 ```nginx
 proxy_cache_path /var/cache/nginx/openvsx levels=1:2 keys_zone=openvsx_cache:20m max_size=20g inactive=30d use_temp_path=off;
 
 server {
     listen 80;
-    server_name vsx.ronzhong.net;
+    server_name proxy.example.com;
     return 301 https://$host$request_uri;
 }
 
 server {
     listen 443 ssl;
     http2 on;
-    server_name vsx.ronzhong.net;
+    server_name proxy.example.com;
 
-    ssl_certificate     /etc/nginx/certs/vsx.ronzhong.net.crt;
-    ssl_certificate_key /etc/nginx/certs/vsx.ronzhong.net.key;
+    ssl_certificate     /etc/nginx/certs/proxy.example.com.crt;
+    ssl_certificate_key /etc/nginx/certs/proxy.example.com.key;
     ssl_protocols       TLSv1.2 TLSv1.3;
     ssl_ciphers         HIGH:!aNULL:!MD5;
 
@@ -72,8 +72,8 @@ server {
         # Disable upstream compression so sub_filter can rewrite response bodies
         proxy_set_header Accept-Encoding "";
 
-        # Rewrite all open-vsx.org download/asset URLs to vsx.ronzhong.net
-        sub_filter 'https://open-vsx.org' 'https://vsx.ronzhong.net';
+        # Rewrite all open-vsx.org download/asset URLs to proxy.example.com
+        sub_filter 'https://open-vsx.org' 'https://proxy.example.com';
         sub_filter_once off;
         sub_filter_types application/json text/plain text/javascript;
 
@@ -147,7 +147,7 @@ volumes:
 
 ### 5. Build, Launch, and Verify the Container
 
-1. **Place your TLS certificate and private key** into `./certs/vsx.ronzhong.net.crt` and `./certs/vsx.ronzhong.net.key` (or generate a temporary self-signed pair for initial local testing: `openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout certs/vsx.ronzhong.net.key -out certs/vsx.ronzhong.net.crt -subj "/CN=vsx.ronzhong.net"`).
+1. **Place your TLS certificate and private key** into `./certs/proxy.example.com.crt` and `./certs/proxy.example.com.key` (or generate a temporary self-signed pair for initial local testing: `openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout certs/proxy.example.com.key -out certs/proxy.example.com.crt -subj "/CN=proxy.example.com"`).
 2. **Build and start the service:**
 ```bash
 docker compose up -d --build
@@ -159,18 +159,18 @@ docker compose up -d --build
 3. **Test CORS headers and `sub_filter` URL rewriting:**
 ```bash
 # 1. Verify CORS preflight for code-server
-curl -ik -X OPTIONS https://vsx.ronzhong.net/vscode/gallery/extensionquery \
-  --resolve vsx.ronzhong.net:443:127.0.0.1 \
+curl -ik -X OPTIONS https://proxy.example.com/vscode/gallery/extensionquery \
+  --resolve proxy.example.com:443:127.0.0.1 \
   -H "Origin: https://code.ronzhong.net"
 
-# 2. Verify JSON URL rewriting from open-vsx.org to vsx.ronzhong.net
-curl -sk https://vsx.ronzhong.net/api/redhat/java \
-  --resolve vsx.ronzhong.net:443:127.0.0.1 | grep -o "https://vsx.ronzhong.net/api/redhat/java[^\"]*" | head -n 3
+# 2. Verify JSON URL rewriting from open-vsx.org to proxy.example.com
+curl -sk https://proxy.example.com/api/redhat/java \
+  --resolve proxy.example.com:443:127.0.0.1 | grep -o "https://proxy.example.com/api/redhat/java[^\"]*" | head -n 3
 
 ```
 
 
-*Verification:* The first command should return `HTTP/2 204` with `access-control-allow-origin: *`, and the second command should print `.vsix` asset URLs rewritten to `[https://vsx.ronzhong.net/](https://vsx.ronzhong.net/)...`.
+*Verification:* The first command should return `HTTP/2 204` with `access-control-allow-origin: *`, and the second command should print `.vsix` asset URLs rewritten to `[https://proxy.example.com/](https://proxy.example.com/)...`.
 
 ---
 
@@ -181,11 +181,11 @@ curl -sk https://vsx.ronzhong.net/api/redhat/java \
 Inject the `EXTENSIONS_GALLERY` variable into your `code-server` container or workspace environment (and ensure the container trusts your root CA if using an internal certificate):
 
 ```bash
-export EXTENSIONS_GALLERY='{"serviceUrl": "https://vsx.ronzhong.net/vscode/gallery", "itemUrl": "https://vsx.ronzhong.net/vscode/item", "resourceUrlTemplate": "https://vsx.ronzhong.net/vscode/unpkg/{publisher}/{name}/{version}/{path}"}'
+export EXTENSIONS_GALLERY='{"serviceUrl": "https://proxy.example.com/vscode/gallery", "itemUrl": "https://proxy.example.com/vscode/item", "resourceUrlTemplate": "https://proxy.example.com/vscode/unpkg/{publisher}/{name}/{version}/{path}"}'
 
 ```
 
-*Verification:* Open `code-server` in your browser, open the Extensions sidebar, search for `Python` or `YAML`, and click **Install**—it will download and install directly through `vsx.ronzhong.net`.
+*Verification:* Open `code-server` in your browser, open the Extensions sidebar, search for `Python` or `YAML`, and click **Install**—it will download and install directly through `proxy.example.com`.
 
 #### B. For Desktop VS Code (`product.json`)
 
@@ -193,11 +193,11 @@ Replace the `"extensionsGallery"` block in your VS Code installation's `product.
 
 ```json
 "extensionsGallery": {
-  "serviceUrl": "https://vsx.ronzhong.net/vscode/gallery",
-  "itemUrl": "https://vsx.ronzhong.net/vscode/item",
-  "resourceUrlTemplate": "https://vsx.ronzhong.net/vscode/unpkg/{publisher}/{name}/{version}/{path}"
+  "serviceUrl": "https://proxy.example.com/vscode/gallery",
+  "itemUrl": "https://proxy.example.com/vscode/item",
+  "resourceUrlTemplate": "https://proxy.example.com/vscode/unpkg/{publisher}/{name}/{version}/{path}"
 }
 
 ```
 
-*Verification:* Restart desktop VS Code, install any extension from the Extensions view, and inspect the response header `X-Cache-Status: HIT` on subsequent downloads via `curl -Ik [https://vsx.ronzhong.net/api/redhat/java](https://vsx.ronzhong.net/api/redhat/java) --resolve vsx.ronzhong.net:443:127.0.0.1`.
+*Verification:* Restart desktop VS Code, install any extension from the Extensions view, and inspect the response header `X-Cache-Status: HIT` on subsequent downloads via `curl -Ik [https://proxy.example.com/api/redhat/java](https://proxy.example.com/api/redhat/java) --resolve proxy.example.com:443:127.0.0.1`.
