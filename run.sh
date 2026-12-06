@@ -1,5 +1,6 @@
-docker compose up -d --force-recreate
+#!/bin/sh
+set -eu
 
-sleep 2
+docker compose up -d
 
-docker compose logs -f openvsx-proxy
+exec docker compose logs -f vsx-proxy

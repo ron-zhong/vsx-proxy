@@ -4,11 +4,13 @@ ENV LISTEN_PORT=80 \
     HOST_NAME=localhost \
     NGINX_ENVSUBST_FILTER='^(LISTEN_PORT|HOST_NAME)$'
 
-RUN mkdir -p /var/cache/nginx/openvsx \
-    && chown nginx:nginx /var/cache/nginx/openvsx \
+RUN apk upgrade --no-cache
+
+RUN mkdir -p /var/cache/nginx/vsx \
+    && chown nginx:nginx /var/cache/nginx/vsx \
     && rm /etc/nginx/conf.d/default.conf
 
-COPY nginx.conf /etc/nginx/templates/openvsx.conf.template
+COPY nginx.conf /etc/nginx/templates/vsx-proxy.conf.template
 
 EXPOSE 80
 
