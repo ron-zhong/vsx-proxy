@@ -9,9 +9,6 @@ openvsx-proxy/
 ├── Dockerfile
 ├── docker-compose.yml
 ├── nginx.conf
-└── certs/
-    ├── vsx.ronzhong.net.crt
-    └── vsx.ronzhong.net.key
 
 ```
 
