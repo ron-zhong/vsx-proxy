@@ -1,0 +1,12 @@
+services:
+  openvsx-proxy:
+    build: .
+    image: openvsx-proxy:latest
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - openvsx_cache:/var/cache/nginx/openvsx
+
+volumes:
+  openvsx_cache:
