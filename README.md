@@ -15,9 +15,9 @@ Configure these values in `compose.yaml` or provide them via shell environment v
 For example, to run locally on port 8080, create a `.env` file alongside `compose.yaml`:
 
 ```dotenv
-HTTP_PORT=8080
-LISTEN_PORT=8080
-HOST_NAME=localhost:8080
+HTTP_PORT=80
+LISTEN_PORT=80
+HOST_NAME=vsx.ronzhong.net
 ```
 
 Set `HOST_NAME` to the address clients use to reach the proxy, including the port if a nonstandard port is visible to clients. For example, if an ALB exposes standard HTTPS at `proxy.example.com`, set `HOST_NAME=proxy.example.com`. Use a single concrete hostname, not a wildcard or a list of names. Nginx handles requests as the default server without matching a configured server name.
